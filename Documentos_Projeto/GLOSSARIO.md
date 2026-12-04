@@ -207,6 +207,65 @@ botões e áreas de exibição.
 permitir a seleção de perfil, exibir o histórico, enviar perguntas,
 limpar a conversa e mostrar os trechos/fontes recuperados.
 
+## 16. SQLite
+Significado: sistema de gerenciamento de banco de dados relacional
+que armazena os dados em um arquivo local, sem exigir um servidor de
+banco de dados separado.
+
+Em palavras simples: é um banco de dados que fica em um arquivo no
+próprio computador. O programa consegue consultar, inserir, atualizar e
+excluir informações nesse arquivo.
+
+No projeto: é utilizado para armazenar as conversas e mensagens do
+Elio. O módulo database.py concentra as funções responsáveis por
+inicializar o banco e realizar as operações sobre esses registros.
+## 17. Banco de dados relacional
+Significado: banco de dados que organiza informações em tabelas
+formadas por registros e campos, permitindo relacionar dados entre
+diferentes tabelas.
+
+Em palavras simples: é como organizar informações em planilhas
+relacionadas. Uma tabela pode guardar as conversas e outra, as mensagens
+associadas a cada conversa.
+
+No projeto: o SQLite organiza os dados persistentes do Elio em
+estruturas relacionadas, permitindo associar as mensagens à conversa
+correspondente.
+## 18. CRUD
+Significado: sigla para Create, Read, Update e Delete, que
+representa as quatro operações básicas de manipulação de dados:
+criação, leitura, atualização e exclusão.
+
+Em palavras simples: são as ações necessárias para criar um registro,
+consultá-lo, modificá-lo ou removê-lo.
+
+No projeto: essas operações são utilizadas pelo módulo database.py
+para gerenciar as conversas e suas informações, incluindo a criação de
+conversas, consulta de mensagens, atualização de títulos e exclusão de
+conversas.
+## 19. Persistência de dados
+Significado: capacidade de manter informações armazenadas mesmo
+depois que uma aplicação é encerrada ou reiniciada.
+
+Em palavras simples: significa que os dados não desaparecem quando
+fechamos o programa.
+
+No projeto: a persistência é realizada pelo SQLite. As conversas e
+mensagens armazenadas podem ser recuperadas quando o Elio é iniciado
+novamente.
+## 20. Histórico de conversa
+Significado: conjunto organizado de mensagens trocadas entre o
+usuário e o assistente ao longo de uma conversa.
+
+Em palavras simples: é o registro do que foi perguntado e respondido,
+permitindo retomar uma conversa anterior.
+
+No projeto: cada conversa possui seu próprio histórico de mensagens.
+O Elio recupera esse conteúdo ao selecionar uma conversa na barra
+lateral e utiliza o histórico como contexto quando necessário. O
+armazenamento é persistido no SQLite, enquanto o histórico carregado
+durante a interação também é mantido na sessão da aplicação.
+
 ------------------------------------------------------------------------
 
 ## Termos para acrescentar conforme o projeto avançar
@@ -217,11 +276,9 @@ limpar a conversa e mostrar os trechos/fontes recuperados.
 -   Token
 -   Context window / janela de contexto
 -   Prompt de sistema
--   Histórico de conversa
 -   Recuperação contextual
 -   Vetor
 -   Normalização de texto
--   Persistência
 -   Banco vetorial
 -   Alucinação de modelo
 

@@ -136,7 +136,47 @@ The goal is not to collect isolated definitions copied from other sources, but t
 
 **In simple terms:** It makes it possible to turn a Python program into a browser-accessible interface with elements such as text fields, buttons, and display areas.
 
-**In the project:** It is used in `app.py` to present the assistant, allow profile selection, display conversation history, send questions, clear the conversation, and show retrieved passages and sources.
+**In the project:** it is used in app.py to present the assistant, allow profile selection, display and switch between conversations, send questions, start new conversations, delete conversations, and display retrieved passages and sources. It also allows the sidebar to be organized and provides selection between the Dark, White, and Sand visual themes.
+
+## 16. SQLite
+
+**Meaning:** a relational database management system that stores data in a local file without requiring a separate database server.
+
+**In simple terms:** it is a database stored in a file on the computer itself. The application can retrieve, insert, update, and delete information in that file.
+
+**In the project:** it is used to store Elio's conversations and messages. The `database.py` module contains the functions responsible for initializing the database and performing operations on these records.
+
+## 17. Relational Database
+
+**Meaning:** a database that organizes information into tables made up of records and fields, allowing data from different tables to be related.
+
+**In simple terms:** it is similar to organizing information in related spreadsheets. One table can store conversations, while another stores the messages associated with each conversation.
+
+**In the project:** SQLite organizes Elio's persistent data into related structures, allowing messages to be associated with their corresponding conversations.
+
+## 18. CRUD
+
+**Meaning:** an acronym for *Create, Read, Update, and Delete*, representing the four basic data manipulation operations: creation, retrieval, updating, and deletion.
+
+**In simple terms:** these are the actions required to create a record, retrieve it, modify it, or remove it.
+
+**In the project:** these operations are used by the `database.py` module to manage conversations and their information, including creating conversations, retrieving messages, updating titles, and deleting conversations.
+
+## 19. Data Persistence
+
+**Meaning:** the ability to keep information stored even after an application is closed or restarted.
+
+**In simple terms:** it means that data does not disappear when we close the program.
+
+**In the project:** persistence is provided by SQLite. Stored conversations and messages can be retrieved when Elio is started again.
+
+## 20. Conversation History
+
+**Meaning:** an organized collection of messages exchanged between the user and the assistant throughout a conversation.
+
+**In simple terms:** it is a record of what was asked and answered, allowing a previous conversation to be resumed.
+
+**In the project:** each conversation has its own message history. Elio retrieves this content when a conversation is selected in the sidebar and uses the history as context when necessary. The data is persisted in SQLite, while the history loaded during interaction is also maintained in the application session.
 
 ---
 
@@ -148,11 +188,9 @@ The goal is not to collect isolated definitions copied from other sources, but t
 - Token
 - Context Window
 - System Prompt
-- Conversation History
 - Contextual Retrieval
 - Vector
 - Text Normalization
-- Persistence
 - Vector Database
 - Model Hallucination
 

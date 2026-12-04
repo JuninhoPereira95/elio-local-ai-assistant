@@ -23,3 +23,6 @@ __pycache__/
 # Configurações locais de editores
 .vscode/
 .idea/
+
+# Banco de dados local do Elio
+banco_dados/

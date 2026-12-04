@@ -22,7 +22,7 @@ Ao final da versão 1.0, o sistema deverá:
 - Gerar respostas fundamentadas no conteúdo recuperado.
 - Apresentar respostas diretamente extraídas dos documentos em casos simples de definição, quando aplicável, para preservar a precisão do texto original.
 - Reconhecer quando a base de conhecimento não contém informação suficiente para responder.
-- Manter o histórico da conversa durante a sessão e permitir iniciar uma conversa limpa.
+- Manter o histórico das conversas de forma persistente, permitindo recuperar conversas anteriores e iniciar novas conversas.
 - Permitir selecionar perfis de comportamento do assistente.
 - Organizar o código em módulos com responsabilidades claras.
 
@@ -68,11 +68,15 @@ O comportamento esperado é:
 
 ### 3.5. Histórico e comandos da conversa
 
-- Manter as mensagens da conversa durante a sessão.
+- Armazenar as conversas e suas mensagens de forma persistente em um banco de dados SQLite.
+- Recuperar as mensagens de uma conversa ao selecioná-la na interface.
+- Manter o histórico de cada conversa independente dos históricos das demais.
 - Enviar o histórico ao modelo quando a resposta depender de mensagens anteriores.
-- Disponibilizar um comando ou ação para limpar o histórico e começar uma nova conversa.
-
-O histórico da conversa e a recuperação documental são mecanismos distintos: o histórico fornece contexto conversacional ao modelo, enquanto a busca RAG procura informações na base de documentos.
+- Permitir iniciar uma nova conversa.
+- Exibir as 20 conversas mais recentes na barra lateral.
+- Gerar automaticamente o título da conversa com base na primeira pergunta do usuário.
+- Permitir excluir conversas mediante confirmação.
+O histórico da conversa e a recuperação documental são mecanismos distintos: o histórico fornece contexto conversacional ao modelo, enquanto a busca RAG procura informações na base de documentos. O SQLite é responsável por manter os registros das conversas e mensagens entre sessões da aplicação.
 
 ### 3.6. Perfis do assistente
 
@@ -96,10 +100,12 @@ A interface gráfica faz parte da versão 1.0 e deverá oferecer, no mínimo:
 - Apresentação clara das respostas.
 
 A tecnologia utilizada é o Streamlit. A interface está implementada e
-integrada ao fluxo da POC. A personalização visual simples da V1.0 foi
-concluída: o assistente recebeu o nome **Elio**, identidade com ícone de
-brilho e a paleta padrão **Dark 2 — Deep Blue**. Melhorias mais profundas
-de layout e novas opções visuais ficam reservadas para o pós-POC.
+integrada ao fluxo da POC. A personalização visual da interface inclui
+o nome Elio, identidade com ícone de brilho e três opções de paleta:
+Dark, White e Sand, com a Dark como tema inicial. A barra
+lateral também reúne as conversas recentes, a criação de novas conversas
+e as opções de tema. A implementação do histórico persistente é descrita
+na seção 3.5.
 
 ## 4. Organização técnica
 
@@ -117,6 +123,7 @@ O projeto está organizado em módulos Python com responsabilidades separadas, f
 - `base_conhecimento.py`: construção da base de conhecimento.
 - `busca.py`: recuperação semântica e híbrida dos trechos.
 - `busca_lexical.py`: processamento e pontuação da busca lexical.
+- `database.py`: criação e gerenciamento do banco SQLite, incluindo operações de criação, consulta, atualização e exclusão de conversas e mensagens.
 
 ### Diretórios e arquivos auxiliares
 
@@ -138,11 +145,11 @@ A versão 1.0 será considerada concluída quando:
 6. Perguntas simples de definição puderem receber respostas diretamente sustentadas pelo documento.
 7. Perguntas que exigem elaboração puderem ser encaminhadas ao modelo com o contexto recuperado.
 8. O sistema reconhecer situações em que não há informação suficiente na base.
-9. O histórico funcionar durante a conversa e puder ser limpo.
+9. O histórico das conversas ser armazenado de forma persistente, permitir recuperar conversas anteriores, iniciar novas conversas e excluir conversas com confirmação.
 10. A seleção de perfis funcionar.
 11. Os principais fluxos forem testados e os problemas conhecidos estiverem documentados.
 12. O repositório possuir documentação básica para que outra pessoa entenda e execute o projeto.
-13. A interface receber a personalização visual simples planejada, sem comprometer os fluxos já implementados. **Concluído:** identidade Elio e paleta Dark 2 — Deep Blue aplicadas.
+13. A interface receber a personalização visual planejada, sem comprometer os fluxos já implementados. Concluído: identidade Elio, paletas Dark, White e Sand e organização da barra lateral.
 
 Os testes deverão incluir perguntas literais, paráfrases, perguntas cuja resposta esteja ausente da documentação e perguntas que dependam do histórico da conversa.
 
@@ -164,19 +171,24 @@ Esses itens não são requisitos para considerar a prova de conceito inicial fun
 
 ## 7. Evolução após a versão 1.0 (pós-POC)
 
-Com a V1.0 concluída, a evolução do Elio será feita em etapas incrementais. A prioridade inicial do pós-POC será aprofundar a interface; depois, o foco passará para melhorias no funcionamento interno do assistente.
+Com a V1.0 concluída, a evolução do Elio será feita em etapas incrementais. A primeira etapa do pós-POC, dedicada à interface, foi concluída. A próxima prioridade será avaliar melhorias no funcionamento interno do assistente.
 
 ### 7.1. Primeira etapa — Evolução da interface
 
-- Explorar novas paletas de cores, mantendo a **Dark 2 — Deep Blue** como padrão inicial. A ideia é oferecer alternativas identificadas, por exemplo, como Dark 1, Dark 2, Dark 3 e temas claros.
-- Permitir que o usuário escolha a paleta visual.
-- Avaliar a persistência da preferência de tema entre sessões.
-- Aprimorar o layout, a organização da barra lateral e a experiência geral de uso.
-- Avaliar melhorias na apresentação e organização do histórico de conversas.
+Concluída. Foram implementados:
+- Três opções de paleta visual: Dark, White e Sand.
+- Seleção da paleta pela barra lateral.
+- Identidade visual do Elio, com ícone e título personalizados.
+- Ajustes de layout e organização da barra lateral.
+- Área de conversas recentes com rolagem independente.
+- Criação, seleção, recuperação e exclusão de conversas.
+- Armazenamento persistente das conversas e mensagens em SQLite.
+- Geração automática do título a partir da primeira pergunta.
+Permanece como melhoria futura avaliar a persistência da preferência de tema entre sessões e outras opções de organização do histórico
 
 ### 7.2. Segunda etapa — Evolução do assistente
 
-Depois da etapa de interface, avaliar e priorizar melhorias funcionais e técnicas, como:
+Com a etapa de interface concluída, avaliar e priorizar melhorias funcionais e técnicas, como:
 
 - Streaming das respostas na interface, para exibir o texto progressivamente durante a geração.
 - Melhorias na qualidade e precisão da recuperação RAG.

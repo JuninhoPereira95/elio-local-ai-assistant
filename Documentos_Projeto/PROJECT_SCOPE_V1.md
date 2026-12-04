@@ -30,7 +30,7 @@ Provide answers directly extracted from documents for simple definition question
 
 Recognize when the knowledge base does not contain enough information to answer a question.
 
-Maintain conversation history during a session and allow users to start a clean conversation.
+Maintain conversation history persistently, allowing users to retrieve previous conversations and start new ones.
 
 Allow users to select different assistant behavior profiles.
 
@@ -94,13 +94,23 @@ Known limitation: prompt instructions help guide the model, but they cannot guar
 
 ### 3.5. Conversation History and Commands
 
-Maintain conversation messages during the session.
+Store conversations and their messages persistently in an SQLite database.
 
-Send conversation history to the model when a response depends on previous messages.
+Retrieve a conversation's messages when it is selected in the interface.
 
-Provide a command or action to clear the history and start a new conversation.
+Keep each conversation's history independent from all other conversations.
 
-Conversation history and document retrieval are separate mechanisms: conversation history provides conversational context to the model, while RAG search retrieves information from the document knowledge base.
+Send conversation history to the model when the response depends on previous messages.
+
+Allow users to start a new conversation.
+
+Display the 20 most recent conversations in the sidebar.
+
+Automatically generate the conversation title based on the user's first question.
+
+Allow conversations to be deleted after confirmation.
+
+Conversation history and document retrieval are separate mechanisms: conversation history provides conversational context to the model, while RAG search retrieves information from the document database. SQLite is responsible for maintaining conversation and message records across application sessions.
 
 ### 3.6. Assistant Profiles
 
@@ -132,6 +142,8 @@ Clear presentation of responses.
 
 The interface is built with Streamlit and is implemented and integrated into the proof-of-concept workflow. The planned basic visual customization for V1.0 has been completed: the assistant received the name Elio, a sparkle icon identity, and the Dark 2 — Deep Blue default color palette. More extensive layout improvements and additional visual options are reserved for the post-POC phase.
 
+The technology used is Streamlit. The interface has been implemented and integrated into the POC workflow. Its visual customization includes the **Elio** name, a sparkle icon as part of its visual identity, and three theme options: **Dark**, **White**, and **Sand**, with Dark as the initial theme. The sidebar also brings together recent conversations, the option to create new conversations, and theme selection. Persistent conversation history is described in Section 3.5.
+
 ## 4. Technical Organization
 
 The project is organized into Python modules with separate responsibilities, making the application easier to understand, maintain, and evolve.
@@ -157,6 +169,8 @@ base_conhecimento.py: construction of the knowledge base.
 busca.py: semantic and hybrid retrieval of document passages.
 
 busca_lexical.py: lexical search processing and scoring.
+
+database.py: creates and manages the SQLite database, including operations for creating, retrieving, updating, and deleting conversations and messages.
 
 Directories and Supporting Files
 
@@ -190,7 +204,7 @@ Questions requiring elaboration can be forwarded to the model along with the ret
 
 The system recognizes situations where the knowledge base does not contain enough information.
 
-Conversation history works during a session and can be cleared.
+Conversation history must be stored persistently, allow previous conversations to be retrieved, support starting new conversations, and allow conversations to be deleted after confirmation.
 
 Profile selection works correctly.
 
@@ -198,7 +212,7 @@ The main workflows have been tested and known issues have been documented.
 
 The repository includes basic documentation so that others can understand and run the project.
 
-The interface receives the planned basic visual customization without compromising existing workflows. Completed: Elio identity and the Dark 2 — Deep Blue palette have been applied.
+The interface must receive the planned visual customization without compromising existing workflows. Completed: Elio visual identity, Dark, White, and Sand themes, and sidebar organization.
 
 Testing should include literal questions, paraphrased questions, questions whose answers are absent from the documentation, and questions that depend on conversation history.
 
@@ -228,23 +242,33 @@ These items are not requirements for considering the initial proof of concept fu
 
 ## 7. Post-Version 1.0 Evolution (Post-POC)
 
-With V1.0 completed, Elio's evolution will take place in incremental stages. The initial post-POC priority will be to further develop the interface; afterward, the focus will shift to improvements in the assistant's internal functionality.
+With Version 1.0 completed, Elio's development will continue through incremental stages. The first post-POC stage, focused on the interface, has been completed. The next priority will be evaluating improvements to the assistant's internal functionality.
 
 ### 7.1. First Stage — Interface Improvements
 
-Explore new color palettes while keeping Dark 2 — Deep Blue as the initial default. The idea is to offer clearly identified alternatives, such as Dark 1, Dark 2, Dark 3, and light themes.
+Completed. The following features have been implemented:
 
-Allow users to choose the visual theme.
+Three visual theme options: Dark, White, and Sand.
 
-Evaluate persistence of theme preferences between sessions.
+Theme selection through the sidebar.
 
-Improve the layout, sidebar organization, and overall user experience.
+Elio's visual identity, with a custom icon and title.
 
-Evaluate improvements to the presentation and organization of conversation history.
+Sidebar layout and organization improvements.
+
+Recent conversations area with independent scrolling.
+
+Conversation creation, selection, retrieval, and deletion.
+
+Persistent storage of conversations and messages in SQLite.
+
+Automatic conversation title generation based on the first question.
+
+As a future improvement, theme preference persistence across sessions and additional conversation history organization options may be considered.
 
 ### 7.2. Second Stage — Assistant Improvements
 
-After the interface stage, evaluate and prioritize functional and technical improvements, such as:
+With the interface stage completed, the next step is to evaluate and prioritize functional and technical improvements, such as:
 
 Response streaming in the interface, displaying text progressively as it is generated.
 

@@ -6,13 +6,45 @@ from busca import buscar_trechos
 from respostas import eh_pergunta_definicao
 from respostas import obter_resposta_direta
 from ollama import enviar_mensagem
-
+from database import (
+    inicializar_banco,
+    criar_conversa,
+    salvar_mensagem,
+    carregar_mensagens,
+    listar_conversas,
+    atualizar_titulo,
+    excluir_conversa
+)
 # Configurações da página
 st.set_page_config(
     page_title="Assistente Local",
     page_icon="🤖",
     layout="wide"
 )
+
+# Inicializa o banco de dados
+inicializar_banco()
+
+# Inicializa o histórico caso ainda não exista
+if "historico" not in st.session_state:
+
+    st.session_state.historico = [
+        {
+            "role": "assistant",
+            "content": "Olá! Como posso ajudar você hoje?"
+        }
+    ]
+
+# Inicializa o ID da conversa caso ainda não exista
+if "conversa_id" not in st.session_state:
+
+    st.session_state.conversa_id = criar_conversa()
+
+# Inicializa os resultados da última busca
+if "resultados_busca" not in st.session_state:
+
+    st.session_state.resultados_busca = []
+
 
 # Define o tema inicial da interface
 if "tema" not in st.session_state:
@@ -29,6 +61,21 @@ def carregar_base():
 with st.spinner("Carregando base de conhecimento..."):
 
     base = carregar_base()
+
+# Carrega uma conversa existente
+def carregar_conversa(conversa_id):
+
+    # Recupera as mensagens do banco de dados
+    mensagens = carregar_mensagens(conversa_id)
+
+    # Atualiza o ID da conversa atual
+    st.session_state.conversa_id = conversa_id
+
+    # Atualiza o histórico exibido na interface
+    st.session_state.historico = mensagens
+
+    # Limpa os resultados da busca anterior
+    st.session_state.resultados_busca = []
 
 # Define as cores do fundo principal de acordo com o tema
 cores_fundo = {
@@ -194,11 +241,6 @@ st.markdown(
             flex: 1;
         }
 
-        /* Faz o bloco vertical ocupar o espaço disponível */
-        [data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"] {
-            flex-grow: 1;
-        }
-
         /* Faz o elemento reservado ocupar o espaço restante */
         [data-testid="stSidebarUserContent"] .stElementContainer:has(.sidebar-spacer) {
             flex-grow: 1;
@@ -218,6 +260,29 @@ st.markdown(
             font-size: 1.5rem;
             font-weight: 600;
             line-height: 1.2;
+        }
+
+        /* Reduz o espaço abaixo do divisor principal */
+        .stApp hr {
+            margin-bottom: 0.5rem !important;
+        }
+
+        /* Reduz o espaço superior da área principal */
+        [data-testid="stMainBlockContainer"] {
+            padding-top: 1rem !important;
+        }
+
+        /* Área independente de rolagem dos chats recentes */
+        [data-testid="stSidebar"] .st-key-lista_chats {
+            max-height: 180px;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            padding-right: 6px;
+        }
+
+        /* Pequeno espaço acima do botão Nova conversa */
+        [data-testid="stSidebar"] .st-key-lista_chats {
+            margin-bottom: 10px;
         }
 
     </style>
@@ -355,6 +420,71 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+# Janela de confirmação para excluir conversa
+@st.dialog("Excluir conversa")
+def confirmar_exclusao():
+
+    st.write("Tem certeza de que deseja excluir esta conversa?")
+    st.caption("Essa ação não poderá ser desfeita.")
+
+    col_confirmar, col_cancelar = st.columns(2)
+
+    with col_confirmar:
+
+        if st.button("Excluir", key="confirmar_exclusao", use_container_width=True):
+
+            # Verifica se a conversa excluída é a que está aberta
+            conversa_ativa = (
+                st.session_state.conversa_id == st.session_state.conversa_excluir
+            )
+
+            # Exclui a conversa do banco de dados
+            excluir_conversa(st.session_state.conversa_excluir)
+
+            # Se a conversa excluída estava aberta, cria uma nova
+            if conversa_ativa:
+
+                st.session_state.conversa_id = criar_conversa()
+
+                st.session_state.historico = [
+                    {
+                        "role": "assistant",
+                        "content": "Olá! Sou seu assistente local. Como posso ajudar?"
+                    }
+                ]
+
+                st.session_state.resultados_busca = []
+
+            # Limpa a identificação da conversa selecionada para exclusão
+            del st.session_state.conversa_excluir
+
+            # Atualiza a interface
+            st.rerun()
+
+    with col_cancelar:
+
+        if st.button("Cancelar", key="cancelar_exclusao", use_container_width=True):
+
+            del st.session_state.conversa_excluir
+
+            st.rerun()
+
+# Recupera o título da conversa atualmente aberta
+titulo_aba = next(
+    (
+        titulo
+        for conversa_id, titulo, data_criacao in listar_conversas(limite=1000)
+        if conversa_id == st.session_state.conversa_id
+    ),
+    "Nova conversa"
+)
+
+# Atualiza o título da aba do navegador
+st.set_page_config(
+    page_title=titulo_aba,
+    layout="wide"
+)
+
 # Barra lateral
 with st.sidebar:
 
@@ -381,14 +511,63 @@ with st.sidebar:
         "Desenvolvimento de Jogos": "jogos"
     }
 
-
     # Seleção do perfil
     perfil_selecionado = st.selectbox(
         "Selecione o perfil:",
         list(opcoes_perfis.keys())
     )
-    # Botão para limpar a conversa
-    if st.button("Limpar conversa"):
+
+    # Título da seção de conversas recentes
+    st.subheader("Conversas recentes")
+
+    # Recupera as últimas 20 conversas do banco de dados
+    conversas = listar_conversas(limite=20)
+
+    # Cria uma área independente para os chats recentes
+    with st.container(key="chats_recentes"):
+
+        with st.container(key="lista_chats"):
+
+            if conversas:
+
+                for conversa in conversas:
+
+                    conversa_id, titulo, data_criacao = conversa
+
+                    # Divide a linha entre o título e a futura lixeira
+                    col_titulo, col_lixeira = st.columns([0.75, 0.25])
+
+                    with col_titulo:
+
+                        if st.button(
+                            titulo,
+                            key=f"conversa_{conversa_id}",
+                            use_container_width=True
+                        ):
+
+                            carregar_conversa(conversa_id)
+
+                            st.rerun()
+
+                    with col_lixeira:
+
+                        if st.button(
+                            "🗑️",
+                            key=f"excluir_{conversa_id}",
+                            help="Excluir conversa"
+                        ):
+
+                            st.session_state.conversa_excluir = conversa_id
+                            st.rerun()
+
+            else:
+
+                st.caption("Nenhuma conversa encontrada.")
+
+    if st.button("Nova conversa"):
+
+        # Cria uma nova conversa no banco de dados
+        st.session_state.conversa_id = criar_conversa()
 
         # Reinicia o histórico
         st.session_state.historico = [
@@ -398,7 +577,7 @@ with st.sidebar:
             }
         ]
 
-        # Limpa os resultados da busca
+        # Limpa os resultados da busca anterior
         st.session_state.resultados_busca = []
 
         # Atualiza a interface
@@ -445,6 +624,10 @@ with st.sidebar:
         opcoes_perfis[perfil_selecionado]
     ]
 
+# Exibe a confirmação de exclusão quando solicitada
+if "conversa_excluir" in st.session_state:
+
+    confirmar_exclusao()
 
 # Área principal
 st.title("Assistente Local")
@@ -453,30 +636,15 @@ st.caption("Seu assistente pessoal com inteligência artificial local.")
 
 st.divider()
 
-
-
-# Inicializa o histórico caso ainda não exista
-if "historico" not in st.session_state:
-
-    st.session_state.historico = [
-        {
-            "role": "assistant",
-            "content": "Olá! Como posso ajudar você hoje?"
-        }
-    ]
-
-# Inicializa os resultados da última busca
-if "resultados_busca" not in st.session_state:
-
-    st.session_state.resultados_busca = []
-
-
 # Exibe as mensagens armazenadas no histórico
 for mensagem in st.session_state.historico:
 
     # Define o avatar personalizado do Elio
-    avatar = "images/elio_avatar.png" if mensagem["role"] == "assistant" else None
-
+    avatar = (
+    "images/elio_avatar.png"
+    if mensagem["role"] == "assistant"
+    else "images/user_avatar.png"
+)
     with st.chat_message(mensagem["role"], avatar=avatar):
 
         # Exibe o conteúdo da mensagem
@@ -505,12 +673,44 @@ pergunta = st.chat_input("Digite sua pergunta...")
 # Verifica se o usuário enviou uma mensagem
 if pergunta:
 
+    # Recupera as mensagens já existentes na conversa
+    mensagens_existentes = carregar_mensagens(
+        st.session_state.conversa_id
+    )
+
+    # Verifica se esta é a primeira mensagem do usuário
+    if not any(
+        mensagem["role"] == "user"
+        for mensagem in mensagens_existentes
+    ):
+
+        # Prepara o título com base na primeira pergunta
+        titulo = " ".join(pergunta.split())
+
+        # Limita o título a 40 caracteres
+        if len(titulo) > 40:
+
+            titulo = titulo[:37].rstrip() + "..."
+
+        # Atualiza o título no banco de dados
+        atualizar_titulo(
+            st.session_state.conversa_id,
+            titulo
+        )
+
     # Armazena a pergunta no histórico
     st.session_state.historico.append(
         {
             "role": "user",
             "content": pergunta
         }
+    )
+
+    # Salva a pergunta do usuário no banco de dados
+    salvar_mensagem(
+        st.session_state.conversa_id,
+        "user",
+        pergunta
     )
 
     # Verifica se o perfil selecionado é Segurança da Informação
@@ -637,6 +837,14 @@ if pergunta:
             "content": mensagem,
             "fontes": fontes
         }
+    )
+
+    # Salva a resposta do assistente e suas fontes no banco de dados
+    salvar_mensagem(
+        st.session_state.conversa_id,
+        "assistant",
+        mensagem,
+        fontes
     )
 
     # Atualiza a interface
